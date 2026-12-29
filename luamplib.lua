@@ -3610,7 +3610,7 @@ do
                   pdf_literalcode(evenodd and "W* n" or "W n")
                 elseif objecttype == "stop_clip" then
                   stop_pdf_code()
-                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, false
+                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, "" -- dashed was false
                 elseif objecttype == "special" then
                   if prescript and prescript.postmplibverbtex then
                     figcontents.post[#figcontents.post+1] = prescript.postmplibverbtex
@@ -3667,7 +3667,7 @@ do
                         dashed = d
                         pdf_literalcode(dashed)
                       end
-                    elseif dashed then
+                    elseif dashed ~= false then -- was just dashed
                       pdf_literalcode("[] 0 d")
                       dashed = false
                     end
@@ -3790,7 +3790,7 @@ do
                   stop_special_effects(fading_, tr_opaq)
                 end
                 if fading_ or trgroup then -- extgs resetted
-                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, false
+                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, "" -- dashed was false
                 end
               end
             end

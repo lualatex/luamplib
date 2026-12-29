@@ -6350,7 +6350,7 @@ do
                   pdf_literalcode(evenodd and "W* n" or "W n")
                 elseif objecttype == "stop_clip" then
                   stop_pdf_code()
-                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, false
+                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, "" -- dashed was false
                 elseif objecttype == "special" then
 %    \end{macrocode}
 %    Collect \TeX\ codes that will be executed after flushing.
@@ -6414,7 +6414,11 @@ do
                         dashed = d
                         pdf_literalcode(dashed)
                       end
-                    elseif dashed then
+%    \end{macrocode}
+% The next line was |elseif dashed then|, which raised the issue \#214.
+% Now that |dashed = ""| upon |stop_clip|, the pdf literal code resetting dash pattern will be injected here.
+%    \begin{macrocode}
+                    elseif dashed ~= false then -- was just dashed
                       pdf_literalcode("[] 0 d")
                       dashed = false
                     end
@@ -6560,7 +6564,7 @@ do
                   stop_special_effects(fading_, tr_opaq)
                 end
                 if fading_ or trgroup then -- extgs resetted
-                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, false
+                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, "" -- dashed was false
                 end
               end
             end
