@@ -11,8 +11,8 @@
 
 luatexbase.provides_module {
   name          = "luamplib",
-  version       = "2.44.3",
-  date          = "2026/10/21",
+  version       = "2.44.4",
+  date          = "2026/12/30",
   description   = "Lua package to typeset Metapost with LuaTeX's MPLib.",
 }
 
@@ -1240,10 +1240,8 @@ do
           if ft.shared.features.vertical then -- luatexko
             vertical = "rotated 90"
             local data = ft.characters[curr.char] or { }
-            if ft.hb then
-              local hoff, voff = (data.luatexko_hoff or 0)/factor, (data.luatexko_voff or 0)/factor
-              local charraise = (ft.luatexko_charraise or 0)/factor
-              xpos, ypos = xpos - voff + hoff - charraise, ypos + hoff + voff + charraise
+            if ft.hb or not pdfmode then
+              xpos, ypos = xpos - xoff - yoff, ypos - yoff + xoff
             else
               local cmds = data.commands or { {0,0}, {0,0} }
               local voff, hoff = -cmds[1][2]/factor, cmds[2][2]/factor
@@ -3610,7 +3608,7 @@ do
                   pdf_literalcode(evenodd and "W* n" or "W n")
                 elseif objecttype == "stop_clip" then
                   stop_pdf_code()
-                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, false
+                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, "" -- dashed was false
                 elseif objecttype == "special" then
                   if prescript and prescript.postmplibverbtex then
                     figcontents.post[#figcontents.post+1] = prescript.postmplibverbtex
@@ -3667,7 +3665,7 @@ do
                         dashed = d
                         pdf_literalcode(dashed)
                       end
-                    elseif dashed then
+                    elseif dashed ~= false then -- was just dashed
                       pdf_literalcode("[] 0 d")
                       dashed = false
                     end
@@ -3790,7 +3788,7 @@ do
                   stop_special_effects(fading_, tr_opaq)
                 end
                 if fading_ or trgroup then -- extgs resetted
-                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, false
+                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, "" -- dashed was false
                 end
               end
             end

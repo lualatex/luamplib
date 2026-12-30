@@ -85,7 +85,7 @@ See source file '\inFileName' for licencing and contact information.
 %<*driver>
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesFile{luamplib.drv}%
-  [2026/10/21 v2.44.3 Interface for using the mplib library]%
+  [2026/12/30 v2.44.4 Interface for using the mplib library]%
 \documentclass[11pt,a4paper]{ltxdoc}
 \usepackage{geometry,graphicx,xspace}
 \usepackage[x11names]{xcolor}
@@ -174,7 +174,7 @@ See source file '\inFileName' for licencing and contact information.
 % \author{Hans Hagen, Taco Hoekwater, Elie Roux, Philipp Gesang and Kim Dohyun\\
 % Current Maintainer: Kim Dohyun\\
 % Support: \url{https://github.com/lualatex/luamplib}}
-% \date{2026/10/21 v2.44.3}
+% \date{2026/12/30 v2.44.4}
 %
 % \maketitle
 %
@@ -741,7 +741,7 @@ See source file '\inFileName' for licencing and contact information.
 %
 % \subsubsection{Externalize \metapost figures}
 %   \label{sec:externalize}
-% Though \pkg{mplib} library is already quite fast, generating external image files from \metapost figures and including them as XObjects into the PDF could significantly improve compilation speed.
+% Though \pkg{mplib} library is already quite fast, generating external image files from \metapost figures and including them as XObjects (external objects) into the PDF could significantly improve compilation speed.
 % Inspired by \pkg{PGF}'s `external' library, \pkg{luamplib} also provides similar functionality: the \emph{externalize} feature, which requires |--shell-escape| command-line option.
 %
 % You can invoke this feature by the command \bsx\cs{mplibexternalize}\esx.
@@ -2321,8 +2321,8 @@ See source file '\inFileName' for licencing and contact information.
 
 luatexbase.provides_module {
   name          = "luamplib",
-  version       = "2.44.3",
-  date          = "2026/10/21",
+  version       = "2.44.4",
+  date          = "2026/12/30",
   description   = "Lua package to typeset Metapost with LuaTeX's MPLib.",
 }
 
@@ -3833,10 +3833,8 @@ do
           if ft.shared.features.vertical then -- luatexko
             vertical = "rotated 90"
             local data = ft.characters[curr.char] or { }
-            if ft.hb then
-              local hoff, voff = (data.luatexko_hoff or 0)/factor, (data.luatexko_voff or 0)/factor
-              local charraise = (ft.luatexko_charraise or 0)/factor
-              xpos, ypos = xpos - voff + hoff - charraise, ypos + hoff + voff + charraise
+            if ft.hb or not pdfmode then
+              xpos, ypos = xpos - xoff - yoff, ypos - yoff + xoff
             else
               local cmds = data.commands or { {0,0}, {0,0} }
               local voff, hoff = -cmds[1][2]/factor, cmds[2][2]/factor
@@ -6350,7 +6348,7 @@ do
                   pdf_literalcode(evenodd and "W* n" or "W n")
                 elseif objecttype == "stop_clip" then
                   stop_pdf_code()
-                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, false
+                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, "" -- dashed was false
                 elseif objecttype == "special" then
 %    \end{macrocode}
 %    Collect \TeX\ codes that will be executed after flushing.
@@ -6414,7 +6412,11 @@ do
                         dashed = d
                         pdf_literalcode(dashed)
                       end
-                    elseif dashed then
+%    \end{macrocode}
+% The next line was |elseif dashed then|, which raised the issue \#214.
+% Now that |dashed = ""| upon |stop_clip|, the pdf literal code resetting dash pattern will be injected here.
+%    \begin{macrocode}
+                    elseif dashed ~= false then -- was just dashed
                       pdf_literalcode("[] 0 d")
                       dashed = false
                     end
@@ -6560,7 +6562,7 @@ do
                   stop_special_effects(fading_, tr_opaq)
                 end
                 if fading_ or trgroup then -- extgs resetted
-                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, false
+                  miterlimit, linecap, linejoin, dashed = -1, -1, -1, "" -- dashed was false
                 end
               end
             end
@@ -6964,7 +6966,7 @@ end
 %    \begin{macrocode}
   \NeedsTeXFormat{LaTeX2e}
   \ProvidesPackage{luamplib}
-    [2026/10/21 v2.44.3 mplib package for LuaTeX]
+    [2026/12/30 v2.44.4 mplib package for LuaTeX]
 \fi
 \ifdefined\newluafunction\else
   \input ltluatex
@@ -7454,6 +7456,13 @@ end
 %    \begin{macrocode}
 \let\luamplibexternalizemaybe\relax
 \def\mplibexternalize{%
+  \ifnum\outputmode=0 %
+    \ifcsname PackageError\endcsname
+      \PackageError{luamplib}{'externalize' feature supports PDF mode only}{}%
+    \else
+      \errmessage{Package luamplib error: 'externalize' feature supports PDF mode only}%
+    \fi
+  \fi
   \ifcsname ver@luamplib.sty\endcsname
     \gdef\AtBeginShipout{\AddToHook{shipout/before}}%
   \else
@@ -7592,6 +7601,7 @@ end
 %    \end{macrocode}
 % Sockets for tex-text boxes.
 %    \begin{macrocode}
+\tagpdfsetup{debug/parent-child-check=atend}
 \socket_new:nn{tagsupport/luamplib/textext/set}{2}
 \socket_new:nn{tagsupport/luamplib/textext/put}{2}
 \socket_new_plug:nnn{tagsupport/luamplib/textext/set}{default}
@@ -7604,7 +7614,7 @@ end
   \bool_if:NTF \l__luamplib_tag_usetext_bool
   {
     \tag_mc_end_push:
-    \tag_struct_begin:n{tag=NonStruct, stash, parent-tag=\l__luamplib_tag_struct_tl}
+    \tag_struct_begin:n{tag=NonStruct, stash}
     \cs_gset_nopar:cpe {luamplib.taggedbox.#1} {\tag_get:n{struct_num}}
 %    \end{macrocode}
 % TODO: We force an MC. Otherwise |a| and |b| in |btex a $x$ b etex| are not tagged.

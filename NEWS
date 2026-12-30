@@ -1,5 +1,10 @@
                        History of the luamplib package
 
+2026/12/30 2.44.4
+   * fix an ages-old bug wrt. the leakage of dash patterns (see #214)
+   * fix luatexko vertical writing with harf mode in mpliboutlinetext
+   * tagged PDF: globally set `debug/parent-child-check=atend`
+
 2026/10/21 2.44.3
    * 'externalize' functionality now supports Plain TeX as well.
 
