@@ -11,8 +11,8 @@
 
 luatexbase.provides_module {
   name          = "luamplib",
-  version       = "2.44.3",
-  date          = "2026/10/21",
+  version       = "2.44.4",
+  date          = "2026/12/30",
   description   = "Lua package to typeset Metapost with LuaTeX's MPLib.",
 }
 
