@@ -1240,10 +1240,8 @@ do
           if ft.shared.features.vertical then -- luatexko
             vertical = "rotated 90"
             local data = ft.characters[curr.char] or { }
-            if ft.hb then
-              local hoff, voff = (data.luatexko_hoff or 0)/factor, (data.luatexko_voff or 0)/factor
-              local charraise = (ft.luatexko_charraise or 0)/factor
-              xpos, ypos = xpos - voff + hoff - charraise, ypos + hoff + voff + charraise
+            if ft.hb or not pdfmode then
+              xpos, ypos = xpos - xoff - yoff, ypos - yoff + xoff
             else
               local cmds = data.commands or { {0,0}, {0,0} }
               local voff, hoff = -cmds[1][2]/factor, cmds[2][2]/factor
